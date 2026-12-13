@@ -3042,7 +3042,7 @@ freeText=function(e,raw){const s=smartPre(e,raw);if(s)return s;const r=_freeText
  return pick(['Entendi, chefe. Vou ver isso!','Anotado! 📝','Pode deixar, vou ficar ligado(a) nisso.'])};
 function empReplyText(e,raw){const prev=ET;if(!ET)ET={e,chat:[],sug:0,flow:null,fake:1};let r;try{r=freeText(e,raw)}catch(x){r='Recebido, chefe! Pode deixar.'}if(ET&&ET.fake)ET=prev;return r}
 function mailDelayAt(e){const now=G.day*1440+G.tmin;const w=whereAmI(e);if(w==='here'||w==='home')return now+RI(5,40);if(w==='sick'||w==='off')return now+RI(60,240);return (G.day+1)*1440+(e.arrive||480)+RI(5,30)}
-function mailOutTick(){if(!G.mailOut||!G.mailOut.length)return;const now=G.day*1440+G.tmin;for(const q of[...G.mailOut])if(now>=q.at){G.mailOut.splice(G.mailOut.indexOf(q),1);mail(q.from,q.subj,q.body,null,{cat:'team'})}}
+function mailOutTick(){if(!G.mailOut||!G.mailOut.length)return;const now=G.day*1440+G.tmin;for(const q of[...G.mailOut])if(now>=q.at&&!(q.hold>Date.now())){G.mailOut.splice(G.mailOut.indexOf(q),1);mail(q.from,q.subj,q.body,null,{cat:'team'})}}
 
 /* ============ SONS LEVES ============ */
 let AC=null,lastSnd=0;
@@ -3081,7 +3081,7 @@ function phPlanDay(){const P_=phInit();if(P_.pd===G.day)return;P_.pd=G.day;P_.pl
  for(const e of G.emps)if(e.sick>0&&e.sickMsg!==G.day){e.sickMsg=G.day;P_.plan.push({at:RI(6*60,7*60+15),k:'sick',e:e.id})}
 }
 function phTick(){if(!G.ph||G.ph.pd!==G.day){if(G.tmin>=1)phPlanDay();return}const P_=G.ph;
- for(const q of[...P_.plan])if(G.tmin>=q.at){P_.plan.splice(P_.plan.indexOf(q),1);phRun(q)}}
+ for(const q of[...P_.plan])if(G.tmin>=q.at&&!(q.hold>Date.now())){P_.plan.splice(P_.plan.indexOf(q),1);phRun(q)}}
 function phRun(q){const e=q.e!=null?G.emps.find(x=>x.id===q.e):null;
  switch(q.k){
   case'grp':{const a=pick(G.emps);if(a)phPush('team',{from:a.name.split(' ')[0],t:q.t});break}
@@ -3106,10 +3106,10 @@ function phAct(id,mi,j){const c=G.ph.chats[id],m=c&&c.m[mi];if(!m||!m.acts||m.do
  }renderSheet(true)}
 const _phRun=phRun;phRun=function(q){if(q.k==='_r'){const c=G.ph.chats[q.id];if(c)phPush(q.id,{from:c.k==='grp'?'':null,t:q.t});return}_phRun(q)};
 function phSend(id,txt){txt=(txt||'').trim();if(!txt)return;const c=G.ph.chats[id];if(!c)return;phPush(id,{me:1,t:txt.replace(/</g,'&lt;')});
- if(c.k==='emp'){const e=G.emps.find(x=>x.id===c.eid);if(e){const it={at:G.tmin+(whereAmI(e)==='away'?RI(20,90):RI(1,8)),k:'_r',id,t:empReplyText(e,txt)};G.ph.plan.push(it);aiFix(it,'t',e,txt,it.t)}}
- else if(c.k==='grp'){const pos=/parab|obrigad|valeu|bom trabalho|mandaram bem|orgulho|top/.test(norm(txt));const L=G.emps.slice().sort(()=>Math.random()-.5).slice(0,Math.min(3,G.emps.length));L.forEach((e,i)=>G.ph.plan.push({at:G.tmin+i*2+RI(1,4),k:'_g',e:e.id,t:pos?pick(['👏👏👏','Valeu chefe!! 🙌','🔥🔥','Bora time!! 🚀']):pick(['👍','Beleza, chefe!','Combinado!','😂😂'])}));if(pos&&G.grpPraise!==G.day){G.grpPraise=G.day;G.emps.forEach(e=>e.mor=clamp(e.mor+1,0,100))}}
- else if(c.k==='fam')G.ph.plan.push({at:G.tmin+RI(1,10),k:'_r',id,t:pick(['❤️❤️','Te amo! 😘','Hahaha bobo(a)','Tá bom, te espero! 🥰'])});
- else G.ph.plan.push({at:G.tmin+RI(5,30),k:'_r',id,t:pick(['Obrigado pelo retorno! 👍','Perfeito, combinado!','Show, valeu!'])});renderSheet(true)}
+ if(c.k==='emp'){const e=G.emps.find(x=>x.id===c.eid);if(e){const it={at:G.tmin+(whereAmI(e)==='away'?RI(20,90):RI(1,8)),k:'_r',id,t:empReplyText(e,txt)};G.ph.plan.push(it);aiFix(it,'t',e,txt,it.t,'phone')}}
+ else if(c.k==='grp'){const pos=/parab|obrigad|valeu|bom trabalho|mandaram bem|orgulho|top/.test(norm(txt));const L=G.emps.slice().sort(()=>Math.random()-.5).slice(0,Math.min(3,G.emps.length));L.forEach((e,i)=>{const it={at:G.tmin+i*2+RI(1,4),k:'_g',e:e.id,t:pos?pick(['👏👏👏','Valeu chefe!! 🙌','🔥🔥','Bora time!! 🚀']):pick(['👍','Beleza, chefe!','Combinado!','😂😂'])};G.ph.plan.push(it);aiFix(it,'t',e,txt,it.t)});if(pos&&G.grpPraise!==G.day){G.grpPraise=G.day;G.emps.forEach(e=>e.mor=clamp(e.mor+1,0,100))}}
+ else if(c.k==='fam'){const it={at:G.tmin+RI(1,10),k:'_r',id,t:pick(['❤️❤️','Te amo! 😘','Hahaha bobo(a)','Tá bom, te espero! 🥰'])};G.ph.plan.push(it);aiFixSys(it,'t',AI_FAMSYS,txt,it.t)}
+ else{const it={at:G.tmin+RI(5,30),k:'_r',id,t:pick(['Obrigado pelo retorno! 👍','Perfeito, combinado!','Show, valeu!'])};G.ph.plan.push(it);aiFixSys(it,'t',aiCliSys(c),txt,it.t)}renderSheet(true)}
 const _phRun2=phRun;phRun=function(q){if(q.k==='_g'){const e=G.emps.find(x=>x.id===q.e);if(e)phPush('team',{from:e.name.split(' ')[0],t:q.t});return}_phRun2(q)};
 const CALLS=[
  ()=>{const l=G.leads.find(x=>x.stage==='novo');return l?{who:l.contact+' · '+l.company,t:`Oi! Aqui é ${l.contact.split(' ')[0]}, da ${l.company}. Recebi o contato de vocês e queria marcar uma conversa!`,y:()=>{l.temp=clamp(l.temp+12,0,100);return'Combinado! Fiquei animado(a) pra reunião. 😄'},n:()=>{l.temp=Math.max(0,l.temp-8);return null}}:null},
@@ -3295,19 +3295,20 @@ async function aiInit(){
  if(AI.st==='loading'||AI.st==='ready')return;
  if(!window.__mockWebLLM&&!(navigator&&navigator.gpu)){AI.st='fail';AI.err='Este navegador não tem WebGPU. No iPhone precisa do Safari com iOS 18 ou mais novo (e fora do app do Claude).';aiUI(1);return}
  AI.st='loading';AI.prog=0;AI.err='';AI.txt='Carregando o motor…';aiUI(1);
+ try{localStorage.setItem('techti_ai_boot',String(Date.now()))}catch(_){}
  try{
   let mod=window.__mockWebLLM,le=null;
   if(!mod){for(const u of AI_SRC){try{mod=await import(u);if(mod&&mod.CreateMLCEngine)break}catch(e){le=e;mod=null}}}
   if(!mod||!mod.CreateMLCEngine)throw new Error('Não consegui carregar o motor da IA ('+(le&&le.message||'bloqueado')+'). Se você está no app do Claude, esse ambiente bloqueia: use o link da Vercel.');
-  const M=AI_MODELS.find(m=>m.id===(ui.opt.aiModel||'q17'))||AI_MODELS[1];let eng=null,last=null;
+  const M=AI_MODELS.find(m=>m.id===(ui.opt.aiModel||'q06'))||AI_MODELS[0];let eng=null,last=null;
   for(const id of M.c){
    try{AI.txt='Baixando '+id+'…';aiUI(1);eng=await mod.CreateMLCEngine(id,{initProgressCallback:r=>{AI.prog=Math.max(0,Math.min(1,r.progress||0));AI.txt=String(r.text||'').slice(0,90);aiUI()}});AI.model=id;break}
    catch(e){last=e;eng=null}
   }
   if(!eng)throw last||new Error('o modelo não carregou');
-  AI.eng=eng;AI.st='ready';AI.txt='Pronto!';
+  AI.eng=eng;AI.st='ready';AI.txt='Pronto!';try{localStorage.removeItem('techti_ai_boot')}catch(_){}
   toast('🧠 IA ligada: os funcionários agora respondem de verdade.','ok');
- }catch(e){AI.st='fail';AI.eng=null;AI.err=String(e&&e.message||e).slice(0,220)}
+ }catch(e){AI.st='fail';AI.eng=null;AI.err=String(e&&e.message||e).slice(0,220);try{localStorage.removeItem('techti_ai_boot')}catch(_){}}
  aiUI(1);
 }
 async function aiOff(){const e=AI.eng;AI.eng=null;AI.st='idle';AI.model=null;try{if(e&&e.unload)await e.unload()}catch(_){}aiUI(1)}
@@ -3325,11 +3326,11 @@ function aiPrompt(e,rule){
  return `Você é ${e.name}, ${ROLE[e.role].n} ${LV[e.lv]}${e.pos?' ('+posTitle(e)+')':''} da TechTI, uma empresa de software. Personalidade: ${e.trait||'normal'}${e.pers?', '+e.pers:''}. Humor hoje: ${mood}. Você está conversando com o seu chefe (o dono da empresa), em português do Brasil, com tom natural de colega de trabalho. Responda com no máximo 2 frases curtas e no máximo 1 emoji. Nunca diga que é uma IA. Não invente números, datas, promessas nem decisões. Situação atual do seu trabalho: ${wr||'rotina normal'}. Resposta oficial do sistema para a mensagem do chefe: "${String(rule||'').replace(/<[^>]*>/g,'').slice(0,400)}". Se ela responde ao que o chefe disse, diga a mesma coisa com as suas palavras e a sua personalidade, mantendo todos os números e decisões. Se for só papo fora do trabalho, responda de forma natural e curta, sem assumir compromissos.`
 }
 /* pergunta à IA; devolve texto limpo ou null (aí o jogo usa a resposta por regras) */
-function aiAsk(e,raw,rule,hist){
- if(AI.st!=='ready'||!AI.eng||AI.pend>=3)return Promise.resolve(null);
+function aiAsk(e,raw,rule,hist,sys){
+ if(AI.st!=='ready'||!AI.eng||AI.pend>=6)return Promise.resolve(null);
  AI.pend++;
  const run=async()=>{
-  const msgs=[{role:'system',content:aiPrompt(e,rule)}];
+  const msgs=[{role:'system',content:sys||aiPrompt(e,rule)}];
   let prev='system';
   for(const c of(hist||[]).filter(x=>!x.ai).slice(-4)){const r=c.c?'assistant':'user';if(r===prev)continue;msgs.push({role:r,content:String(c.t).replace(/<[^>]*>/g,'').slice(0,200)});prev=r}
   if(prev==='user')msgs.pop();
@@ -3346,13 +3347,59 @@ function aiAsk(e,raw,rule,hist){
 function aiTalk(e,raw,rule,hist){
  if(AI.st!=='ready'||AI.pend>=3||!ET)return false;
  const et=ET,item={c:1,t:'<span class="sub">digitando…</span>',ai:1};et.chat.push(item);
- aiAsk(e,raw,rule,hist).then(t=>{item.t=t||rule;item.ai=0;aiTalkRender(et)});
+ aiTurn(e,raw,rule,hist,'talk').then(t=>{item.t=t||rule;item.ai=0;aiTalkRender(et)});
  return true;
 }
 function aiTalkRender(et){if(ET!==et)return;const i=$('#tIn'),v=i?i.value:'',f=i&&document.activeElement===i;renderEmpTalk();const n=$('#tIn');if(n&&v){n.value=v;if(f)n.focus()}}
 /* respostas atrasadas (celular e e-mail): troca o texto antes de ele chegar */
-function aiFix(item,key,e,raw,rule){if(AI.st!=='ready'||!item)return;aiAsk(e,raw,rule,[]).then(t=>{if(t)item[key]=t})}
-function aiTick(){if(AI.auto)return;AI.auto=1;if(ui.opt&&ui.opt.ai&&AI.st==='idle')setTimeout(aiInit,2500)}
+function aiFix(item,key,e,raw,rule,ch){if(AI.st!=='ready'||!item)return;item.hold=Date.now()+45000;(ch?aiTurn(e,raw,rule,[],ch):aiAsk(e,raw,rule,[])).then(t=>{if(t)item[key]=t}).catch(()=>{}).then(()=>{item.hold=0})}
+function aiFixSys(item,key,sys,raw,rule){if(AI.st!=='ready'||!item)return;item.hold=Date.now()+45000;aiAsk(null,raw,rule,[],sys).then(t=>{if(t)item[key]=t}).catch(()=>{}).then(()=>{item.hold=0})}
+const AI_FAMSYS="Você é a pessoa que o chefe ama (no celular dele o contato é 'Amor ❤️'). Responda com carinho e bom humor, em português do Brasil, no máximo 2 frases curtas e no máximo 1 emoji, de forma coerente com a mensagem dele. Não invente compromissos nem fatos.";
+const aiCliSys=c=>`Você é ${c.n}, contato de um cliente da TechTI (empresa de software), falando pelo WhatsApp com o dono da TechTI. Responda em português do Brasil, educado e objetivo, no máximo 2 frases curtas, de forma coerente com a mensagem. Não invente valores, prazos nem compromissos que o chefe não mencionou.`;
+/* ===== a IA entende pedidos e o jogo executa (só ações que já existem) ===== */
+const AI_GEN=['Hmm, não entendi muito bem, chefe. Pode explicar de outro jeito?','Como assim? 😅','Beleza... mas o que você precisa exatamente?','Aí você me pegou, chefe 😅 Não sei te responder isso.','Hmm, não faço ideia! Se for algo do trabalho, me explica melhor?','Boa pergunta... sinceramente não sei. 🤔','Entendi, chefe. Vou ver isso!','Anotado! 📝','Pode deixar, vou ficar ligado(a) nisso.'];
+function aiOptions(e){
+ const O=[];try{O.push(...ordersFor(e))}catch(_){}
+ O.push({k:'_come',l:'Vir até a sala do chefe'},{k:'_coffee',l:'Ir tomar um café'},{k:'_desk',l:'Voltar pra mesa e trabalhar'},{k:'_push',l:'Acelerar o ritmo de trabalho'});
+ return O.filter((o,i,a)=>a.findIndex(x=>x.k===o.k&&x.arg===o.arg)===i)
+}
+function aiIntent(e,raw){
+ if(AI.st!=='ready'||!AI.eng||AI.pend>=6)return Promise.resolve(null);
+ const O=aiOptions(e),cl=x=>String(x).replace(/[^\p{L}\p{N}\s:,.()\/-]/gu,'').replace(/\s+/g,' ').trim(),ix=k=>O.findIndex(o=>o.k===k);
+ const prompt=`Você escolhe qual ação da lista o chefe está PEDINDO ao funcionário ${e.name.split(' ')[0]} (${ROLE[e.role].n}).\nAÇÕES:\n${O.map((o,i)=>i+') '+cl(o.l)).join('\n')}\n\nRegras: escolha o número só se o chefe pediu CLARAMENTE essa ação. Perguntas, conversa, elogio, reclamação e pedidos que não estão na lista = -1.\nExemplos:\n"vem aqui na minha sala um minuto" -> ${ix('_come')}\n"vamos tomar um café?" -> ${ix('_coffee')}\n"como foi seu fim de semana?" -> -1\n"você tá cansado?" -> -1\n\nMensagem do chefe: "${String(raw).replace(/"/g,"'").slice(0,200)}"\nResponda só JSON: {"acao": número}`;
+ AI.pend++;
+ const run=async()=>{
+  const req=AI.eng.chat.completions.create({messages:[{role:'user',content:prompt+' /no_think'}],max_tokens:14,temperature:0,response_format:{type:'json_object',schema:JSON.stringify({type:'object',properties:{acao:{type:'integer'}},required:['acao']})},extra_body:{enable_thinking:false}});
+  const to=new Promise((_,rej)=>setTimeout(()=>rej(new Error('demorou')),20000));
+  const r=await Promise.race([req,to]),c=String(r&&r.choices&&r.choices[0]&&r.choices[0].message&&r.choices[0].message.content||'');
+  let n=null;try{n=JSON.parse(c).acao}catch(_){const m=c.match(/-?\d+/);if(m)n=+m[0]}
+  return Number.isInteger(n)&&n>=0&&n<O.length?O[n]:null};
+ const p=AI.chain.then(run,run).catch(()=>null).then(x=>{AI.pend--;return x});AI.chain=p;return p
+}
+function aiExec(e,o){
+ try{
+  if(o.k==='_push')return pushR(e);
+  if(o.k[0]!=='_')return doOrder(e,o);
+  const a=ag[e.id],w=whereAmI(e);
+  if(w!=='here'||!a)return w==='sick'?'Tô de atestado, chefe, não dá pra ir aí agora.':w==='home'?'Tô em home office hoje, chefe.':w==='off'?'Tô de folga hoje, chefe.':'Agora não tô no escritório, chefe.';
+  const inTalk=ET&&ET.e===e;
+  if(o.k==='_come'){if(inTalk)return'Já tô aqui com você, chefe!';if(myOffice())callToOffice(e);else approach(e);return'Tô indo até você agora.'}
+  if(inTalk)return'Assim que a gente terminar aqui eu faço isso, chefe!';
+  if(o.k==='_coffee'){a.goal='copa';a.coffeeUntil=G.tmin+12;a.sit=false;toCopa(a);bubble(e.id,'☕ Café!');return'Vou tomar um café rapidinho, uns 10 minutos.'}
+  if(o.k==='_desk'){a.goal='desk';a.coffeeUntil=0;toDesk(e,a);return'Voltando pra minha mesa agora.'}
+ }catch(_){}
+ return null
+}
+async function aiTurn(e,raw,rule,hist,ch){
+ let truth=rule,acted=false;
+ if(AI_GEN.includes(String(rule))){try{const o=await aiIntent(e,raw);if(o){const r=aiExec(e,o);if(r){truth=r;acted=true}}}catch(_){}}
+ const t=await aiAsk(e,raw,truth,hist);
+ return t||(acted?truth:null)
+}
+function aiTick(){if(AI.auto)return;AI.auto=1;
+ let crash=null;try{crash=localStorage.getItem('techti_ai_boot');if(crash)localStorage.removeItem('techti_ai_boot')}catch(_){}
+ if(crash){ui.opt.ai=false;if((ui.opt.aiModel||'q06')!=='q06')ui.opt.aiModel='q06';saveOpts();AI.st='fail';AI.err='O celular fechou a página na última vez que a IA carregou (faltou memória). Troquei pro cérebro Leve. Feche outros apps/abas e toque em Ligar de novo.';return}
+ if(ui.opt&&ui.opt.ai&&AI.st==='idle')setTimeout(aiInit,2500)}
 async function aiTest(){
  if(AI.st!=='ready'){AI.test='Ligue a IA primeiro.';aiUI(1);return}
  AI.test='Pensando…';aiUI(1);const t0=Date.now();
@@ -3360,7 +3407,7 @@ async function aiTest(){
  aiUI(1)
 }
 function aiBox(){
- const cur=ui.opt.aiModel||'q17',st={idle:'⚪ Desligada',loading:'⏳ Carregando…',ready:'🟢 Ligada',fail:'🔴 Não funcionou'}[AI.st];
+ const cur=ui.opt.aiModel||'q06',st={idle:'⚪ Desligada',loading:'⏳ Carregando…',ready:'🟢 Ligada',fail:'🔴 Não funcionou'}[AI.st];
  let h=`<div class="box"><h4>🧠 IA nos diálogos</h4><div class="sub">Qwen3 rodando no seu celular, sem custo. Os funcionários respondem de verdade, com a personalidade e o humor deles (papo, celular e e-mail).</div><div class="line" style="margin-top:6px"><b>${st}</b><span class="sub">${aiEsc(AI.model||'')}</span></div>`;
  if(AI.st==='loading')h+=bar(AI.prog*100,100,'#4c6ef5')+`<div class="sub">${aiEsc(AI.txt)}</div>`;
  if(AI.st==='fail')h+=`<div class="sub red">${aiEsc(AI.err)}</div>`;
