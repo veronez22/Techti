@@ -1202,7 +1202,7 @@ $('#sheetBody').addEventListener('click',e=>{
  if(a==='mtone'){ui.mtone=b.dataset.k;const v=$('#mrep')?$('#mrep').value:'';renderSheet(true);if($('#mrep'))$('#mrep').value=v;return}
  if(a==='mreply'){const m=G.mail.find(x=>x.id==i);if(m){replyMail(m,$('#mrep').value||'',ui.mtone||'edu');toast('📤 Resposta enviada.','')}renderSheet(true);return}
  if(a==='mcomp'){ui.mailComp=true;ui.mailOpen=null;renderSheet(true);$('#sheetBody').scrollTop=0;return}
- if(a==='mcancel'){ui.mailComp=false;renderSheet(true);return}
+ if(a==='mcancel'){ui.cTo=ui.cSub=ui.cBody='';ui.mailComp=false;renderSheet(true);return}
  if(a==='msend'){sendMail();renderSheet(true);return}
  if(a==='mreadall'){G.mail.forEach(m=>{if(inFold(m,ui.mailF||'inbox'))m.read=true});renderSheet(true);renderHUD();return}
  if(a==='mclear'){G.mail=G.mail.filter(m=>!m.read);renderSheet(true);return}
@@ -2593,7 +2593,7 @@ function mailQTick(){
 }
 function composeHtml(){
  const opts=[['all','👥 Todo o time (comunicado)'],...G.emps.map(e=>['e'+e.id,'👤 '+e.name+' · '+ROLE[e.role].n]),...G.leads.filter(l=>l.stage==='novo'||l.stage==='proposta').map(l=>['l'+l.id,'💼 '+l.contact+' · '+l.company+' (lead)']),...G.contracts.map(c=>['c'+c.id,'🤝 '+c.client+' (cliente)'])];
- return`<button class="btn n" data-a="mcancel">← Cancelar</button><div class="box"><h4>✏️ Novo e-mail</h4><div class="sub">Para</div><select id="cto" style="width:100%;background:#0b1020;color:#fff;border:2px solid #2c3556;border-radius:10px;padding:8px;font-size:14px">${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><div class="sub" style="margin-top:6px">Assunto</div><input id="csub" maxlength="60" style="width:100%;background:#0b1020;color:#fff;border:2px solid #2c3556;border-radius:10px;padding:8px;font-size:14px"><div class="sub" style="margin-top:6px">Mensagem</div><textarea id="cbody" rows="4" style="width:100%;background:#0b1020;color:#fff;border:2px solid #2c3556;border-radius:10px;padding:8px;font-size:14px;font-family:inherit" placeholder="Ex.: Parabéns pelo mês, time! / Olá, tudo bem? Podemos conversar sobre o projeto?"></textarea><button class="btn g" data-a="msend">📤 Enviar</button><div class="sub">Mensagem positiva pro time anima o pessoal. Pra lead, um follow-up esquenta o interesse e às vezes vira reunião.</div></div>`;
+ return`<button class="btn n" data-a="mcancel">← Cancelar</button><div class="box"><h4>✏️ Novo e-mail</h4><div class="sub">Para</div><select id="cto" style="width:100%;background:#0b1020;color:#fff;border:2px solid #2c3556;border-radius:10px;padding:8px;font-size:14px">${opts.map(([v,l])=>`<option value="${v}"${ui.cTo===v?' selected':''}>${l}</option>`).join('')}</select><div class="sub" style="margin-top:6px">Assunto</div><input id="csub" value="${String(ui.cSub||'').replace(/"/g,'&quot;')}" maxlength="60" style="width:100%;background:#0b1020;color:#fff;border:2px solid #2c3556;border-radius:10px;padding:8px;font-size:14px"><div class="sub" style="margin-top:6px">Mensagem</div><textarea id="cbody" rows="4" style="width:100%;background:#0b1020;color:#fff;border:2px solid #2c3556;border-radius:10px;padding:8px;font-size:14px;font-family:inherit" placeholder="Ex.: Parabéns pelo mês, time! / Olá, tudo bem? Podemos conversar sobre o projeto?">${String(ui.cBody||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea><button class="btn g" data-a="msend">📤 Enviar</button><div class="sub">Mensagem positiva pro time anima o pessoal. Pra lead, um follow-up esquenta o interesse e às vezes vira reunião.</div></div>`;
 }
 function sendMail(){
  const to=$('#cto').value,subj=($('#csub').value||'').trim()||'(sem assunto)',body=($('#cbody').value||'').trim();if(!body)return toast('Escreva a mensagem antes de enviar.','');
@@ -2605,7 +2605,7 @@ function sendMail(){
   else mail(l.contact+' · '+l.company,'Re: '+subj,neg?'Prefiro não seguir com vocês, obrigado.':'Obrigado pelo retorno! Estamos avaliando internamente.')}}
  else{const c=G.contracts.find(x=>x.id==to.slice(1));if(c){toN=c.client;G.sat=clamp(G.sat+(neg?-2:.5),0,100);mail(pick(FN)+' · '+c.client,'Re: '+subj,neg?'Não gostamos nada do tom desse e-mail.':'Obrigado pelo contato! Seguimos muito satisfeitos com a parceria.')}}
  G.sent.unshift({to:toN,subj,body:body.replace(/</g,'&lt;'),d:G.day,t:G.tmin});if(G.sent.length>40)G.sent.pop();
- ui.mailComp=false;ui.mailF='sent';toast('📤 E-mail enviado pra '+toN+'.','');
+ ui.cTo=ui.cSub=ui.cBody='';ui.mailComp=false;ui.mailF='sent';toast('📤 E-mail enviado pra '+toN+'.','');
 }
 const SPAMS=[['Promo Imperdível','🔥 70% OFF em cadeiras gamer só hoje!','Clique aqui e aproveite a mega promoção relâmpago!!!'],['Curso Rico em 7 Dias','Ganhe R$ 10 mil por semana trabalhando de casa','Método secreto revelado. Vagas limitadas!'],['Suporte Premium','Seu domínio vai expirar','Renove agora seu domínio techti.com.br por apenas R$ 9,90.'],['Lista VIP B2B','Base com 50 mil e-mails de empresas','Compre nossa lista e venda mais. Desconto especial pra você.']];
 function mailWorld(){
@@ -2620,7 +2620,8 @@ Object.assign(MORE_ACT,{
  phishN:(a,m)=>{m.spam=true;G.rep=clamp(G.rep+.2,0,100);return'✅ Golpe identificado e movido pro spam. Boa, chefe!'}
 });
 
-$('#sheetBody').addEventListener('input',e=>{if(e.target.id==='mq'){ui.mailQ=e.target.value;const l=$('#mlist');if(l)l.innerHTML=mailListHtml()}});
+$('#sheetBody').addEventListener('change',e=>{if(e.target.id==='cto')ui.cTo=e.target.value});
+$('#sheetBody').addEventListener('input',e=>{if(e.target.id==='csub')ui.cSub=e.target.value;if(e.target.id==='cbody')ui.cBody=e.target.value;if(e.target.id==='mq'){ui.mailQ=e.target.value;const l=$('#mlist');if(l)l.innerHTML=mailListHtml()}});
 /* ============ REALISMO: PROJETOS, RISCOS, DONO ============ */
 INFRA.push({id:'ups',n:'Nobreaks nas estações',ico:'🔌',cost:15000,d:'Quando a luz pisca ninguém perde o trabalho que não salvou.'},{id:'backup',n:'Backup em nuvem e plano de recuperação',ico:'💾',cost:20000,d:'Multas de LGPD pela metade e menos estrago em incidentes.'});
 function bossInit(){G.boss=G.boss||{en:100,pl:5000,wallet:0};if(G.usd==null)G.usd=5.4;G.oncall=G.oncall||null}
